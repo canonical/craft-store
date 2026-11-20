@@ -26,6 +26,7 @@ import pytest
 import pytest_check
 from craft_store import errors, publisher
 from craft_store._httpx_auth import DeveloperTokenAuth
+from craft_store.creds import DeveloperToken
 from craft_store.errors import StoreErrorList
 from craft_store.models import Plane
 from craft_store.publisher import RegisteredName, ReleaseResult, Revision
@@ -549,3 +550,39 @@ def test_with_developer_token_timeout(mock_auth):
 
     assert gw._client.timeout == httpx.Timeout(5.0)
 
+
+def test_get_authenticates_and_follows_redirects(httpx_mock, mock_auth):
+    mock_auth.get_credentials.return_value = DeveloperToken(
+        macaroon="fake-macaroon"
+    ).model_dump_json()
+    httpx_mock.add_response(
+        url="http://localhost/v1/download",
+        status_code=302,
+        headers={"Location": "http://localhost/temporary/file"},
+    )
+    httpx_mock.add_response(
+        url="http://localhost/temporary/file", content=b"file-content"
+    )
+    gw = publisher.PublisherGateway.with_developer_token(
+        "http://localhost", "rock", mock_auth
+    )
+
+    response = gw.get("/v1/download")
+
+    assert response.content == b"file-content"
+    first_request, redirected_request = httpx_mock.get_requests()
+    assert first_request.headers["Authorization"] == "Macaroon fake-macaroon"
+    assert redirected_request.url == "http://localhost/temporary/file"
+
+
+def test_get_error(
+    mock_httpx_client: mock.Mock,
+    publisher_gateway: publisher.PublisherGateway,
+    invalid_store_response: httpx.Response,
+):
+    mock_httpx_client.get.return_value = invalid_store_response
+
+    with pytest.raises(errors.CraftStoreError):
+        publisher_gateway.get("/v1/download")
+
+    mock_httpx_client.get.assert_called_once_with("/v1/download", follow_redirects=True)
