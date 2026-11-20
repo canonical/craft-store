@@ -25,7 +25,9 @@ import pydantic
 import pytest
 import pytest_check
 from craft_store import errors, publisher
+from craft_store._httpx_auth import DeveloperTokenAuth
 from craft_store.errors import StoreErrorList
+from craft_store.models import Plane
 from craft_store.publisher import RegisteredName, ReleaseResult, Revision
 from craft_store.publisher._response import ReleasedResourceRevision
 
@@ -522,3 +524,28 @@ def test_whoami_success(
 
     assert actual == whoami_data
     mock_httpx_client.get.assert_called_once_with("/v1/tokens/whoami")
+
+
+@pytest.mark.parametrize("plane", [None, Plane.from_str("craft/public")])
+def test_with_developer_token(mock_auth, plane: Plane | None):
+    gw = publisher.PublisherGateway.with_developer_token(
+        "http://localhost", "rock", mock_auth, plane=plane
+    )
+
+    assert gw._namespace == "rock"
+    assert gw._plane == plane
+    assert gw._client.base_url == "http://localhost"
+    assert gw._client.timeout == httpx.Timeout(30.0)
+    auth = gw._client.auth
+    assert isinstance(auth, DeveloperTokenAuth)
+    assert auth._auth is mock_auth
+    assert auth._auth_type == "macaroon"
+
+
+def test_with_developer_token_timeout(mock_auth):
+    gw = publisher.PublisherGateway.with_developer_token(
+        "http://localhost", "rock", mock_auth, timeout=5.0
+    )
+
+    assert gw._client.timeout == httpx.Timeout(5.0)
+
