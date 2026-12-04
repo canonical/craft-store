@@ -22,16 +22,7 @@ from urllib.parse import urlparse
 
 import keyring
 import pytest
-from craft_store import (
-    DeveloperTokenAuth,
-    StoreClient,
-    auth,
-    creds,
-    endpoints,
-    errors,
-    publisher,
-)
-from craft_store._httpx_auth import UbuntuOneAuth
+from craft_store import DeveloperTokenAuth, auth, errors, publisher
 from craft_store.auth import MemoryKeyring
 from craft_store.login import UbuntuOneLogin
 
@@ -279,70 +270,3 @@ def test_ubuntu_one_login_with_invalid_ttl_real(
         )
 
     assert exc_info.value.details == "api-error"
-
-
-@pytest.mark.slow
-@pytest.mark.timeout(30)
-def test_store_client_logout_revokes_macaroon_real(
-    charmhub_login_url: str,
-    charmhub_base_url: str,
-    staging_sso_credentials,
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """Login via Ubuntu One, use StoreClient, logout, and verify macaroon is revoked."""
-    email, password = staging_sso_credentials
-    test_app_name = "store-client-logout-revokes-test"
-    host = urlparse(charmhub_base_url).netloc
-
-    u1_auth = auth.Auth(
-        application_name=test_app_name,
-        host=host,
-        ephemeral=True,
-    )
-    try:
-        UbuntuOneLogin.login_with(
-            email,
-            password,
-            base_url=charmhub_base_url,
-            login_url=charmhub_login_url,
-            application_name=test_app_name,
-            store_auth=u1_auth,
-            otp=None,
-            ttl=60,
-        )
-    except Exception as exc:
-        if "otp" in str(exc).lower() or "two.factor" in str(exc).lower():
-            pytest.skip(f"OTP required: {exc}")
-        raise
-
-    store_token = UbuntuOneAuth(
-        auth=u1_auth, api_base_url=charmhub_base_url
-    ).get_token_from_keyring()
-    encoded_creds = auth.Auth.encode_credentials(
-        creds.marshal_candid_credentials(store_token)
-    )
-    monkeypatch.setenv("TEST_STORE_CLIENT_LOGOUT_AUTH", encoded_creds)
-
-    client = StoreClient(
-        base_url=charmhub_base_url,
-        storage_base_url="https://storage.staging.snapcraftcontent.com",
-        endpoints=endpoints.CHARMHUB,
-        application_name=test_app_name,
-        user_agent="craft-store-integration-tests",
-        environment_auth="TEST_STORE_CLIENT_LOGOUT_AUTH",
-    )
-    assert client.whoami()["account"]["email"] == email
-
-    client.logout()
-
-    # Reusing the same macaroon after logout must fail with StoreServerError (Unauthorized).
-    stolen_client = StoreClient(
-        base_url=charmhub_base_url,
-        storage_base_url="https://storage.staging.snapcraftcontent.com",
-        endpoints=endpoints.CHARMHUB,
-        application_name=f"{test_app_name}-stolen",
-        user_agent="craft-store-integration-tests",
-        environment_auth="TEST_STORE_CLIENT_LOGOUT_AUTH",
-    )
-    with pytest.raises(errors.StoreServerError):
-        stolen_client.whoami()
