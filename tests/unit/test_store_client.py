@@ -397,6 +397,27 @@ def test_store_client_logout_no_credentials(http_client_request_mock, auth_mock)
     assert not auth_mock.return_value.del_credentials.called
 
 
+def test_store_client_logout_unparseable_credentials(
+    http_client_request_mock, auth_mock
+):
+    auth_mock.return_value.get_credentials.return_value = json.dumps(
+        {"t": "u1-macaroon", "v": {"r": "root", "d": "discharge"}}
+    )
+
+    store_client = StoreClient(
+        base_url="https://fake-server.com",
+        storage_base_url="https://fake-storage.com",
+        endpoints=endpoints.CHARMHUB,
+        application_name="fakecraft",
+        user_agent="FakeCraft Unix X11",
+    )
+
+    store_client.logout()
+
+    assert http_client_request_mock.mock_calls == []
+    assert auth_mock.return_value.del_credentials.called
+
+
 def test_store_client_request(http_client_request_mock, real_macaroon, auth_mock):
     store_client = StoreClient(
         base_url="https://fake-server.com",

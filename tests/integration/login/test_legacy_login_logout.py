@@ -133,5 +133,6 @@ def test_store_client_logout_revokes_macaroon_real(
         user_agent="craft-store-integration-tests",
         environment_auth="TEST_STORE_CLIENT_LOGOUT_AUTH",
     )
-    with pytest.raises(errors.StoreServerError):
+    with pytest.raises(errors.StoreServerError) as exc_info:
         stolen_client.whoami()
+    assert exc_info.value.response.status_code == 401

@@ -115,7 +115,13 @@ class StoreClient(BaseClient):
         return f"Macaroon {auth}"
 
     def _get_session_id(self) -> str | None:
-        raw_macaroon = creds.unmarshal_candid_credentials(self._auth.get_credentials())
+        raw_credentials = self._auth.get_credentials()
+        try:
+            raw_macaroon = creds.unmarshal_candid_credentials(raw_credentials)
+        except errors.CredentialsNotParseable as err:
+            logger.debug("Could not parse credentials to extract session ID: %s", err)
+            return None
+
         macaroon: Macaroon | None = None
         try:
             macaroon = Macaroon.deserialize(raw_macaroon)
