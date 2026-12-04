@@ -115,6 +115,10 @@ class StoreClient(BaseClient):
         return f"Macaroon {auth}"
 
     def _get_session_id(self) -> str | None:
+        """Extract the session ID caveat from stored Candid credentials.
+
+        :returns: the session ID if present and parseable, otherwise ``None``.
+        """
         raw_credentials = self._auth.get_credentials()
         try:
             raw_macaroon = creds.unmarshal_candid_credentials(raw_credentials)
