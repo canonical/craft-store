@@ -340,8 +340,8 @@ def test_store_client_logout_revokes_macaroon(
     assert auth_mock.return_value.del_credentials.called
 
 
-def test_store_client_logout_revoke_error_still_deletes_credentials(
-    http_client_request_mock, auth_mock, new_auth, caplog
+def test_store_client_logout_revoke_error_raises(
+    http_client_request_mock, auth_mock, new_auth
 ):
     macaroon_with_session = json.dumps(
         {
@@ -371,10 +371,10 @@ def test_store_client_logout_revoke_error_still_deletes_credentials(
         user_agent="FakeCraft Unix X11",
     )
 
-    store_client.logout()
+    with pytest.raises(errors.StoreServerError):
+        store_client.logout()
 
-    assert "Failed to revoke token on store" in caplog.text
-    assert auth_mock.return_value.del_credentials.called
+    assert not auth_mock.return_value.del_credentials.called
 
 
 def test_store_client_logout_no_credentials(http_client_request_mock, auth_mock):

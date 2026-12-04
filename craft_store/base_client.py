@@ -204,18 +204,17 @@ class BaseClient(metaclass=ABCMeta):
         """Clear credentials and revoke the token on the store if supported.
 
         :raises errors.CredentialsUnavailable: if credentials cannot be found.
+        :raises errors.StoreServerError: if the store returns an error while revoking.
+        :raises errors.NetworkError: if a network error occurs while revoking.
         """
         if self._endpoints.tokens_revoke is not None:
             session_id = self._get_session_id()
             if session_id is not None:
-                try:
-                    self.request(
-                        "POST",
-                        self._base_url + self._endpoints.tokens_revoke,
-                        json={"session-id": session_id},
-                    )
-                except errors.CraftStoreError as err:
-                    logger.warning("Failed to revoke token on store: %s", err)
+                self.request(
+                    "POST",
+                    self._base_url + self._endpoints.tokens_revoke,
+                    json={"session-id": session_id},
+                )
         self._auth.del_credentials()
 
     def upload_file(
