@@ -51,18 +51,33 @@ def staging_sso_credentials():
     return email, password
 
 
+@pytest.fixture
+def snapcraft_base_url() -> str:
+    """Get the base URL for Snapcraft Publisher Gateway."""
+    return os.getenv("CRAFT_STORE_SNAPCRAFT", "https://api.staging.snapcraft.io")
+
+
 @pytest.mark.slow
 @pytest.mark.timeout(30)
+@pytest.mark.parametrize("store", ["charmhub", "snapcraft"])
 def test_store_client_logout_revokes_macaroon_real(
+    store: str,
     charmhub_login_url: str,
     charmhub_base_url: str,
+    snapcraft_base_url: str,
     staging_sso_credentials,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Login via Ubuntu One, use StoreClient, logout, and verify macaroon is revoked."""
     email, password = staging_sso_credentials
-    test_app_name = "store-client-logout-revokes-test"
-    host = urlparse(charmhub_base_url).netloc
+    if store == "charmhub":
+        base_url = charmhub_base_url
+        namespace = "charm"
+    else:
+        base_url = snapcraft_base_url
+        namespace = "snap"
+    test_app_name = f"store-client-logout-revokes-{store}-test"
+    host = urlparse(base_url).netloc
 
     u1_auth = auth.Auth(
         application_name=test_app_name,
@@ -73,7 +88,7 @@ def test_store_client_logout_revokes_macaroon_real(
         UbuntuOneLogin.login_with(
             email,
             password,
-            base_url=charmhub_base_url,
+            base_url=base_url,
             login_url=charmhub_login_url,
             application_name=test_app_name,
             store_auth=u1_auth,
@@ -86,8 +101,8 @@ def test_store_client_logout_revokes_macaroon_real(
         raise
 
     gateway = publisher.PublisherGateway.with_ubuntu_one(
-        base_url=charmhub_base_url,
-        namespace="charm",
+        base_url=base_url,
+        namespace=namespace,
         auth=u1_auth,
     )
     gateway.whoami()
@@ -98,7 +113,7 @@ def test_store_client_logout_revokes_macaroon_real(
     monkeypatch.setenv("TEST_STORE_CLIENT_LOGOUT_AUTH", encoded_creds)
 
     client = StoreClient(
-        base_url=charmhub_base_url,
+        base_url=base_url,
         storage_base_url="https://storage.staging.snapcraftcontent.com",
         endpoints=endpoints.CHARMHUB,
         application_name=test_app_name,
@@ -111,7 +126,7 @@ def test_store_client_logout_revokes_macaroon_real(
 
     # Reusing the same macaroon after logout must fail with StoreServerError (Unauthorized).
     stolen_client = StoreClient(
-        base_url=charmhub_base_url,
+        base_url=base_url,
         storage_base_url="https://storage.staging.snapcraftcontent.com",
         endpoints=endpoints.CHARMHUB,
         application_name=f"{test_app_name}-stolen",
