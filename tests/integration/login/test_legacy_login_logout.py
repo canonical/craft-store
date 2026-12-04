@@ -21,8 +21,7 @@ from urllib.parse import urlparse
 
 import keyring
 import pytest
-from craft_store import StoreClient, auth, creds, endpoints, errors
-from craft_store._httpx_auth import UbuntuOneAuth
+from craft_store import StoreClient, auth, creds, endpoints, errors, publisher
 from craft_store.auth import MemoryKeyring
 from craft_store.login import UbuntuOneLogin
 
@@ -86,9 +85,13 @@ def test_store_client_logout_revokes_macaroon_real(
             pytest.skip(f"OTP required: {exc}")
         raise
 
-    store_token = UbuntuOneAuth(
-        auth=u1_auth, api_base_url=charmhub_base_url
-    ).get_token_from_keyring()
+    gateway = publisher.PublisherGateway.with_ubuntu_one(
+        base_url=charmhub_base_url,
+        namespace="charm",
+        auth=u1_auth,
+    )
+    gateway.whoami()
+    store_token = u1_auth.get_credentials()
     encoded_creds = auth.Auth.encode_credentials(
         creds.marshal_candid_credentials(store_token)
     )
