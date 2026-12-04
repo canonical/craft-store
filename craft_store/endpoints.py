@@ -48,6 +48,7 @@ class Endpoints:
     :param tokens: path to the tokens API.
     :param tokens_exchange: path to the tokens_exchange API.
     :param tokens_refresh: path to the tokens_refresh API.
+    :param tokens_revoke: path to the tokens_revoke API.
     :param list_releases_model: list_releases response model.
     """
 
@@ -59,6 +60,7 @@ class Endpoints:
     valid_package_types: Sequence[str]
     upload: str = "/unscanned-upload/"
     tokens_refresh: str | None = None
+    tokens_revoke: str | None = None
 
     def _validate_packages(self, packages: Sequence[Package]) -> None:
         unknown_packages = [
@@ -195,6 +197,7 @@ CHARMHUB: Final = Endpoints(
     whoami="/v1/tokens/whoami",
     tokens="/v1/tokens",
     tokens_exchange="/v1/tokens/exchange",
+    tokens_revoke="/v1/tokens/revoke",
     valid_package_types=["charm", "bundle"],
     list_releases_model=charm_list_releases_model.ListReleasesModel,
 )
@@ -206,6 +209,7 @@ SNAP_STORE: Final = _SnapStoreEndpoints(
     whoami="/api/v2/tokens/whoami",
     tokens="/api/v2/tokens",
     tokens_exchange="/api/v2/tokens/exchange",
+    tokens_revoke="/api/v2/tokens/revoke",
     valid_package_types=["snap"],
     list_releases_model=snap_list_releases_model.ListReleasesModel,
 )

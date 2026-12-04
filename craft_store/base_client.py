@@ -196,11 +196,26 @@ class BaseClient(metaclass=ABCMeta):
         """Return whoami json data queyring :attr:`.endpoints.Endpoints.whoami`."""
         return dict(self.request("GET", self._base_url + self._endpoints.whoami).json())
 
+    def _get_session_id(self) -> str | None:
+        """Return the session ID of the stored credentials, if any."""
+        return None
+
     def logout(self) -> None:
-        """Clear credentials.
+        """Clear credentials and revoke the token on the store if supported.
 
         :raises errors.CredentialsUnavailable: if credentials cannot be found.
         """
+        if self._endpoints.tokens_revoke is not None:
+            session_id = self._get_session_id()
+            if session_id is not None:
+                try:
+                    self.request(
+                        "POST",
+                        self._base_url + self._endpoints.tokens_revoke,
+                        json={"session-id": session_id},
+                    )
+                except errors.CraftStoreError as err:
+                    logger.warning("Failed to revoke token on store: %s", err)
         self._auth.del_credentials()
 
     def upload_file(
