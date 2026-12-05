@@ -245,3 +245,94 @@ def test_get_commit_workflows_incorrect_response(
         _ = craft_publisher_gateway.get_commit_workflows(
             package_name=package_name,
         )
+
+
+@pytest.mark.parametrize("package_type", [None, "charm"])
+def test_start_promotion_workflow(
+    craft_publisher_gateway: PublisherGateway,
+    mock_httpx_client: mock.Mock,
+    default_plane: Plane | None,
+    commit_workflows_endpoint: str,
+    package_type: str | None,
+) -> None:
+    mock_httpx_client.post.return_value = httpx.Response(
+        200, json={"commit-workflow-id": "promote-workflow-1234"}
+    )
+
+    workflow_id = craft_publisher_gateway.start_promotion_workflow(
+        package_name="test-package-1",
+        source_channel="test-latest/edge",
+        package_type=package_type,
+    )
+
+    assert workflow_id == "promote-workflow-1234"
+    mock_httpx_client.post.assert_called_once_with(
+        commit_workflows_endpoint,
+        json=dict_with_optional_plane(
+            {
+                "action": "promote",
+                "package-type": package_type or craft_publisher_gateway._namespace,
+                "package-name": "test-package-1",
+                "source-channel": "test-latest/edge",
+            },
+            default_plane,
+        ),
+    )
+
+
+def test_start_promotion_workflow_plane_override(
+    craft_publisher_gateway: PublisherGateway,
+    mock_httpx_client: mock.Mock,
+    commit_workflows_endpoint: str,
+) -> None:
+    plane = Plane.from_str("craft/private")
+    mock_httpx_client.post.return_value = httpx.Response(
+        200, json={"commit-workflow-id": "promote-workflow-1234"}
+    )
+
+    craft_publisher_gateway.start_promotion_workflow(
+        package_name="test-package-1",
+        source_channel="test-latest/edge",
+        plane=plane,
+    )
+
+    mock_httpx_client.post.assert_called_once_with(
+        commit_workflows_endpoint,
+        json={
+            "action": "promote",
+            "package-type": craft_publisher_gateway._namespace,
+            "package-name": "test-package-1",
+            "source-channel": "test-latest/edge",
+            "plane-name": "private",
+            "domain-name": "craft",
+        },
+    )
+
+
+def test_start_promotion_workflow_incorrect_response(
+    craft_publisher_gateway: PublisherGateway,
+    mock_httpx_client: mock.Mock,
+) -> None:
+    mock_httpx_client.post.return_value = httpx.Response(
+        200, json={"malformed-response": "some-val"}
+    )
+
+    with pytest.raises(errors.InvalidResponseError):
+        craft_publisher_gateway.start_promotion_workflow(
+            package_name="test-package-1",
+            source_channel="test-latest/edge",
+        )
+
+
+def test_start_promotion_workflow_error_response(
+    craft_publisher_gateway: PublisherGateway,
+    mock_httpx_client: mock.Mock,
+    invalid_store_response: httpx.Response,
+) -> None:
+    mock_httpx_client.post.return_value = invalid_store_response
+
+    with pytest.raises(errors.CraftStoreError):
+        craft_publisher_gateway.start_promotion_workflow(
+            package_name="test-package-1",
+            source_channel="test-latest/edge",
+        )
