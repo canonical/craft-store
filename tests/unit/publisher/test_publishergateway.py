@@ -45,6 +45,28 @@ def test_check_error_invalid_utf8_response():
         publisher.PublisherGateway._check_error(response)
 
 
+@pytest.mark.parametrize("level", [logging.INFO, logging.DEBUG])
+def test_check_error_with_streaming_request(level, caplog):
+    caplog.set_level(level)
+    request = httpx.Request(
+        "GET", "https://example.com/log", stream=httpx.ByteStream(b"")
+    )
+    response = httpx.Response(
+        404,
+        request=request,
+        json={"error-list": [{"code": "not-found", "message": "Log not found"}]},
+    )
+
+    with pytest.raises(
+        errors.CraftStoreError, match="Error 404 returned from store: Log not found"
+    ) as exc:
+        publisher.PublisherGateway._check_error(response)
+
+    assert exc.value.details == "Error occurred on GET request to https://example.com/log"
+    with pytest.raises(httpx.RequestNotRead):
+        _ = request.content
+
+
 def test_check_keys_invalid_utf8_response():
     """Invalid UTF-8 success responses should become a store error."""
     response = httpx.Response(200, content=b"\x86\xdb")
