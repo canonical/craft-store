@@ -19,6 +19,7 @@
 import logging
 from abc import ABCMeta, abstractmethod
 from collections.abc import Callable, Sequence
+from http import HTTPStatus
 from pathlib import Path
 from typing import Any, Literal, cast
 from urllib.parse import urlparse
@@ -210,11 +211,19 @@ class BaseClient(metaclass=ABCMeta):
         if self._endpoints.tokens_revoke is not None:
             session_id = self._get_session_id()
             if session_id is not None:
-                self.request(
-                    "POST",
-                    self._base_url + self._endpoints.tokens_revoke,
-                    json={"session-id": session_id},
-                )
+                try:
+                    self.request(
+                        "POST",
+                        self._base_url + self._endpoints.tokens_revoke,
+                        json={"session-id": session_id},
+                    )
+                except errors.StoreServerError as err:
+                    if err.response.status_code != HTTPStatus.UNAUTHORIZED:
+                        raise
+                    logger.debug(
+                        "Ignoring 401 during token revocation; token is already "
+                        "expired or revoked."
+                    )
         self._auth.del_credentials()
 
     def upload_file(

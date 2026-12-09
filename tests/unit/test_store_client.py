@@ -360,7 +360,7 @@ def test_store_client_logout_revoke_error_raises(
     )
     auth_mock.return_value.get_credentials.return_value = stored_credentials
     http_client_request_mock.side_effect = errors.StoreServerError(
-        _fake_response(401, reason="Unauthorized", json={})
+        _fake_response(500, reason="Internal Server Error", json={})
     )
 
     store_client = StoreClient(
@@ -375,6 +375,42 @@ def test_store_client_logout_revoke_error_raises(
         store_client.logout()
 
     assert not auth_mock.return_value.del_credentials.called
+
+
+def test_store_client_logout_revoke_401_clears_credentials(
+    http_client_request_mock, auth_mock, new_auth
+):
+    macaroon_with_session = json.dumps(
+        {
+            "s64": "a0Vi7CwhHWjS4bxzKPhCZQIEJDvlbh9FyhOtWx0tNFQ",
+            "c": [
+                {"i": "session-id 9f050d3a-e724-49a1-b582-fa86bdb4a52d"},
+            ],
+            "l": "api.snapcraft.io",
+            "i64": "AwoQ2Ft5YBjnovqdr8VNV3TSlhIBMBoOCgVsb2dpbhIFbG9naW4",
+        }
+    )
+    stored_credentials = (
+        creds.marshal_candid_credentials(macaroon_with_session)
+        if new_auth
+        else macaroon_with_session
+    )
+    auth_mock.return_value.get_credentials.return_value = stored_credentials
+    http_client_request_mock.side_effect = errors.StoreServerError(
+        _fake_response(401, reason="Unauthorized", json={})
+    )
+
+    store_client = StoreClient(
+        base_url="https://fake-server.com",
+        storage_base_url="https://fake-storage.com",
+        endpoints=endpoints.CHARMHUB,
+        application_name="fakecraft",
+        user_agent="FakeCraft Unix X11",
+    )
+
+    store_client.logout()
+
+    assert auth_mock.return_value.del_credentials.called
 
 
 def test_store_client_logout_no_credentials(http_client_request_mock, auth_mock):
