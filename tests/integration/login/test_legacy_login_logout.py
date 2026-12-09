@@ -73,11 +73,9 @@ def test_store_client_logout_revokes_macaroon_real(
     if store == "charmhub":
         base_url = charmhub_base_url
         namespace = "charm"
-        store_endpoints = endpoints.CHARMHUB
     else:
         base_url = snapcraft_base_url
         namespace = "snap"
-        store_endpoints = endpoints.SNAP_STORE
     test_app_name = f"store-client-logout-revokes-{store}-test"
     host = urlparse(base_url).netloc
 
@@ -114,10 +112,11 @@ def test_store_client_logout_revokes_macaroon_real(
     )
     monkeypatch.setenv("TEST_STORE_CLIENT_LOGOUT_AUTH", encoded_creds)
 
+    # api.staging.snapcraft.io is the Publisher Gateway (/v1/tokens/...), not dashboard.snapcraft.io (/api/v2/tokens/...).
     client = StoreClient(
         base_url=base_url,
         storage_base_url="https://storage.staging.snapcraftcontent.com",
-        endpoints=store_endpoints,
+        endpoints=endpoints.CHARMHUB,
         application_name=test_app_name,
         user_agent="craft-store-integration-tests",
         environment_auth="TEST_STORE_CLIENT_LOGOUT_AUTH",
@@ -130,7 +129,7 @@ def test_store_client_logout_revokes_macaroon_real(
     stolen_client = StoreClient(
         base_url=base_url,
         storage_base_url="https://storage.staging.snapcraftcontent.com",
-        endpoints=store_endpoints,
+        endpoints=endpoints.CHARMHUB,
         application_name=f"{test_app_name}-stolen",
         user_agent="craft-store-integration-tests",
         environment_auth="TEST_STORE_CLIENT_LOGOUT_AUTH",
