@@ -331,8 +331,13 @@ def test_start_promotion_workflow_error_response(
 ) -> None:
     mock_httpx_client.post.return_value = invalid_store_response
 
-    with pytest.raises(errors.CraftStoreError):
+    with pytest.raises(errors.CraftStoreError) as raised:
         craft_publisher_gateway.start_promotion_workflow(
             package_name="test-package-1",
             source_channel="test-latest/edge",
         )
+
+    # A missing key raises a CraftStoreError too, so check the store's own message came through.
+    if invalid_store_response.headers["content-type"] == "application/json":
+        message = invalid_store_response.json()["error-list"][0]["message"]
+        assert message in str(raised.value)
