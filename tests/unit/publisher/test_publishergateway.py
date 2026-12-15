@@ -62,7 +62,9 @@ def test_check_error_with_streaming_request(level, caplog):
     ) as exc:
         publisher.PublisherGateway._check_error(response)
 
-    assert exc.value.details == "Error occurred on GET request to https://example.com/log"
+    assert (
+        exc.value.details == "Error occurred on GET request to https://example.com/log"
+    )
     with pytest.raises(httpx.RequestNotRead):
         _ = request.content
 
