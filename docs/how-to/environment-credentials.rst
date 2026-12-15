@@ -15,6 +15,7 @@ Use the following snippet to obtain general credentials for your account:
 
   store_client = StoreClient(
       base_url="https://dashboard.snapcraft.io",
+      storage_base_url="https://storage.snapcraftcontent.com",
       endpoints=endpoints.SNAP_STORE,
       user_agent="Craft Store Tutorial Agent",
       application_name="cart-store-tutorial"
@@ -56,6 +57,7 @@ it and get information from your account:
 
   store_client = StoreClient(
       base_url="https://dashboard.snapcraft.io",
+      storage_base_url="https://storage.snapcraftcontent.com",
       endpoints=endpoints.SNAP_STORE,
       user_agent="Craft Store Tutorial Agent",
       application_name="cart-store-tutorial",
