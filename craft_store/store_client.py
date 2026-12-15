@@ -18,15 +18,19 @@
 
 import base64
 import json
+import logging
 
 from macaroonbakery import bakery, httpbakery
 from overrides import overrides
 from pymacaroons import Macaroon
+from pymacaroons.exceptions import MacaroonException
 from pymacaroons.serializers import json_serializer
 
 from . import creds, endpoints, errors
 from .base_client import BaseClient
 from .http_client import HTTPClient
+
+logger = logging.getLogger(__name__)
 
 
 def _macaroon_to_json_string(macaroon: Macaroon) -> str:
@@ -109,6 +113,39 @@ class StoreClient(BaseClient):
         auth = creds.unmarshal_candid_credentials(self._auth.get_credentials())
 
         return f"Macaroon {auth}"
+
+    def _get_session_id(self) -> str | None:
+        """Extract the session ID caveat from stored Candid credentials.
+
+        :returns: the session ID if present and parseable, otherwise ``None``.
+        """
+        raw_credentials = self._auth.get_credentials()
+        try:
+            raw_macaroon = creds.unmarshal_candid_credentials(raw_credentials)
+        except errors.CredentialsNotParseable as err:
+            logger.debug("Could not parse credentials to extract session ID: %s", err)
+            return None
+
+        macaroon: Macaroon | None = None
+        try:
+            macaroon = Macaroon.deserialize(raw_macaroon)
+        except (ValueError, TypeError, MacaroonException):
+            try:
+                macaroon = bakery.Macaroon.from_dict(json.loads(raw_macaroon)).macaroon
+            except (
+                ValueError,
+                KeyError,
+                TypeError,
+                AttributeError,
+                MacaroonException,
+            ) as err:
+                logger.debug("Could not parse macaroon to extract session ID: %s", err)
+                return None
+
+        for caveat in macaroon.caveats:
+            if caveat.caveat_id.startswith(b"session-id "):
+                return caveat.caveat_id.removeprefix(b"session-id ").decode()
+        return None
 
     def _candid_discharge(self, macaroon: str) -> str:
         bakery_macaroon = bakery.Macaroon.from_dict(json.loads(macaroon))

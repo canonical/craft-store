@@ -2,19 +2,27 @@
 Changelog
 *********
 
-.. _release-3.4.1:
+.. _release-3.5.0:
 
-3.4.1 (unreleased)
+3.5.0 (2026-12-03)
 ------------------
+
+New features:
+
+- Add support for the Source Store Publisher Gateway. The ``PublisherGateway``
+  client can now list and update remotes, start commit and promotion workflows,
+  query commit workflows, and create and query build sets.
 
 Bug fixes:
 
+- Raise ``InvalidResponseError`` when the store returns a response that is not
+  valid UTF-8, instead of letting a ``UnicodeDecodeError`` escape.
 - ``BaseClient.get_list_releases()`` now builds its path with the endpoint's
   ``get_releases_endpoint()`` instead of a hard-coded URL. For Snap Store endpoints,
   it now raises ``NotImplementedError`` instead of requesting a Charmhub-style
   path.
 
-For a complete list of commits, check out the `3.4.1`_ release on GitHub.
+For a complete list of commits, check out the `3.5.0`_ release on GitHub.
 
 .. _release-3.4.0:
 
@@ -265,4 +273,4 @@ Bug fixes:
 .. _3.2.2: https://github.com/canonical/craft-store/releases/tag/3.2.2
 .. _3.3.0: https://github.com/canonical/craft-store/releases/tag/3.3.0
 .. _3.4.0: https://github.com/canonical/craft-store/releases/tag/3.4.0
-.. _3.4.1: https://github.com/canonical/craft-store/releases/tag/3.4.1
+.. _3.5.0: https://github.com/canonical/craft-store/releases/tag/3.5.0

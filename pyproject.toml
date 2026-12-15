@@ -62,7 +62,6 @@ docs-sphinx-stack = [
   "canonical-sphinx~=0.6",
   "myst-parser~=4.0",
   "packaging~=26.1",
-  "rst2html>=2020.7.4",
   "sphinx-autobuild>=2024.10.3",
   # "sphinx-config-options~=0.1",
   # "sphinx-contributor-listing~=0.1",
@@ -126,6 +125,7 @@ constraint-dependencies = [
   "regex>=2021.11.10",
   "secretstorage>=3.3.1",
   "setuptools>=50",
+  "soupsieve>=4.0.0;python_full_version>='3.11.5'",
   "sphinx-basic-ng>=1.0.0b1",
   "starlette>=1.0.1",
   "tornado>=4.0",
@@ -342,7 +342,7 @@ strict-checking = true
 [tool.ruff.lint.pydocstyle]
 ignore-decorators = [  # Functions with these decorators don't have to have docstrings.
   "typing.overload",  # Default configuration
-  # The next four are all variations on override, so child classes don't have to repeat parent classes' docstrings.
+  # The next four are variations on override, so child classes don't have to repeat parent classes' docstrings.
   "overrides.override",
   "overrides.overrides",
   "typing.override",

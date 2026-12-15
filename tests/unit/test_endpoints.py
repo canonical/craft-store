@@ -22,6 +22,7 @@ def test_charmhub():
 
     assert charmhub.tokens == "/v1/tokens"
     assert charmhub.tokens_exchange == "/v1/tokens/exchange"
+    assert charmhub.tokens_revoke == "/v1/tokens/revoke"
     assert charmhub.whoami == "/v1/tokens/whoami"
     assert charmhub.upload == "/unscanned-upload/"
     assert charmhub.get_token_request(
@@ -113,6 +114,7 @@ def test_snap_store(expires):
 
     assert snap_store.tokens == "/api/v2/tokens"
     assert snap_store.tokens_exchange == "/api/v2/tokens/exchange"
+    assert snap_store.tokens_revoke == "/api/v2/tokens/revoke"
     assert snap_store.whoami == "/api/v2/tokens/whoami"
     assert snap_store.upload == "/unscanned-upload/"
     assert snap_store.get_token_request(
